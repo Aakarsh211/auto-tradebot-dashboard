@@ -311,10 +311,148 @@
             transition: width 0.3s ease;
         }
 
+        .ws-alloc-fill-sweep {
+            background: #06b6d4;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
         .ws-alloc-fill-cash {
             background: var(--ws-green);
             height: 100%;
             transition: width 0.3s ease;
+        }
+
+        .ws-metrics-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .ws-alert-banner {
+            margin: 0 16px 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.42);
+            color: #fda4af;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            font-weight: 600;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .ws-regime-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+            margin-bottom: 8px;
+        }
+
+        .ws-regime-pill.bull {
+            background: var(--ws-green-glow);
+            color: var(--ws-green);
+            border: 1px solid var(--ws-green-border);
+        }
+
+        .ws-regime-pill.caution {
+            background: rgba(245, 158, 11, 0.14);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .ws-regime-pill.bear {
+            background: var(--ws-red-glow);
+            color: var(--ws-red);
+            border: 1px solid var(--ws-red-border);
+        }
+
+        .ws-attr-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .ws-attr-cell {
+            background: var(--surface-elevated);
+            border-radius: 10px;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .ws-attr-cell span {
+            display: block;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+
+        .ws-attr-cell strong {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .ws-attr-cell strong.green { color: var(--ws-green); }
+        .ws-attr-cell strong.red { color: var(--ws-red); }
+
+        .ws-api-bar-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            padding-top: 8px;
+            border-top: 1px solid var(--surface-border);
+        }
+
+        .ws-pnl-pill {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        .ws-pnl-pill.green {
+            background: var(--ws-green-glow);
+            color: var(--ws-green);
+        }
+
+        .ws-pnl-pill.red {
+            background: var(--ws-red-glow);
+            color: var(--ws-red);
+        }
+
+        .ws-sweep-tag {
+            font-size: 0.64rem;
+            background: rgba(6, 182, 212, 0.16);
+            color: #22d3ee;
+            border: 1px solid rgba(6, 182, 212, 0.35);
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .ws-stock-chart-box {
+            width: 100%;
+            height: 170px;
+            position: relative;
+            margin: 6px 0 14px;
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 10px;
         }
 
         .ws-alloc-labels {
@@ -941,6 +1079,11 @@
                     </div>
                 </div>
 
+                <!-- 30-Day Price & Chandelier Stop Chart -->
+                <div v-if="selectedStockHistory.length > 1" class="ws-stock-chart-box">
+                    <canvas id="stockDetailChart"></canvas>
+                </div>
+
                 <div class="ws-ext-links">
                     <a :href="getTradingViewUrl(selectedStock.symbol)" target="_blank" class="ws-ext-btn">
                         <svg style="width: 14px; height: 14px; fill: currentColor;" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
@@ -968,8 +1111,22 @@
                         </div>
                         <div class="ws-metric-box">
                             <span>Portfolio Weight</span>
-                            <strong>{{ selectedStock.weightPct ? selectedStock.weightPct.toFixed(1) + '%' : (selectedStock.value / currentTotalValue * 100).toFixed(1) + '%' }}</strong>
+                            <strong>{{ selectedStock.weightPct ? selectedStock.weightPct.toFixed(1) + '%' : (selectedStock.value / (currentTotalValue || 1) * 100).toFixed(1) + '%' }}</strong>
                         </div>
+                        <template v-if="selectedStockMeta">
+                            <div class="ws-metric-box">
+                                <span>Ratcheted Stop</span>
+                                <strong style="color: #fda4af;">{{ formatCurrency(selectedStockMeta.chandelier_stop_price, currentMarket) }}</strong>
+                            </div>
+                            <div class="ws-metric-box">
+                                <span>Peak / Entry Date</span>
+                                <strong>{{ formatCurrency(selectedStockMeta.highest_price_since_entry, currentMarket) }} · {{ selectedStockMeta.entry_date }}</strong>
+                            </div>
+                        </template>
+                    </div>
+                    <div v-if="selectedStockMeta && selectedStockMeta.entry_thesis" class="ws-trade-thesis-box" style="margin-top: 4px;">
+                        <div style="font-size: 0.68rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Stored Entry Thesis</div>
+                        {{ selectedStockMeta.entry_thesis }}
                     </div>
                 </div>
 
@@ -1019,11 +1176,22 @@
                     </div>
                 </header>
 
+                <!-- IBKR DISCONNECT ALERT BANNER -->
+                <div v-if="ibkrDisconnected" class="ws-alert-banner">
+                    <span style="font-size: 1rem;">🚨</span>
+                    <span>IBKR Gateway Disconnected — Live US protective stops &amp; orders are paused until Gateway reconnects.</span>
+                </div>
+
                 <!-- TAB 1: PORTFOLIO -->
                 <div v-show="activeTab === 'portfolio'">
                     <!-- Wealthsimple Hero -->
                     <div class="ws-hero">
-                        <div class="ws-account-subtitle">{{ currentMarket === 'US' ? 'Live US Portfolio' : 'Virtual TSX Portfolio' }}</div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                            <div class="ws-account-subtitle" style="margin-bottom: 0;">{{ currentMarket === 'US' ? 'Live US Portfolio' : 'Virtual TSX Portfolio' }}</div>
+                            <span v-if="activeRegime" class="ws-regime-pill" :class="regimePillClass" style="margin-bottom: 0;">
+                                {{ activeRegime.regime.replace('_', ' ') }} · VIX {{ Number(activeRegime.vix_level || 0).toFixed(1) }}
+                            </span>
+                        </div>
                         <div class="ws-balance-value">{{ formatCurrency(displayHeroValue, currentMarket) }}</div>
                         <div class="ws-return-group" :class="displayReturnDollar >= 0 ? 'green' : 'red'">
                             <span>{{ displayReturnDollar >= 0 ? '+' : '' }}{{ formatCurrency(displayReturnDollar, currentMarket) }} ({{ displayReturnPct >= 0 ? '+' : '' }}{{ displayReturnPct.toFixed(2) }}%)</span>
@@ -1044,29 +1212,64 @@
                         </div>
                     </div>
 
-                    <!-- Account Breakdown Card -->
+                    <!-- 3-Way Account Breakdown Card (Equities vs Treasury Sweep vs Raw Cash) -->
                     <div class="ws-card">
                         <div class="ws-card-header">
-                            <span>Account Details</span>
+                            <span>Capital Allocation</span>
                             <span class="ws-weight-tag">{{ currentMarket === 'US' ? 'IBKR LIVE' : 'PAPER TSX' }}</span>
                         </div>
-                        <div class="ws-metrics-grid">
+                        <div class="ws-metrics-grid-3">
                             <div class="ws-metric-box">
-                                <span>Holdings Value</span>
-                                <strong>{{ formatCurrency(investedValue, currentMarket) }}</strong>
+                                <span>Equities</span>
+                                <strong style="font-size: 0.94rem;">{{ formatCurrency(equityHoldingsValue, currentMarket) }}</strong>
                             </div>
                             <div class="ws-metric-box">
-                                <span>{{ currentMarket === 'US' ? 'Cash Balance' : 'Virtual Cash' }}</span>
-                                <strong :style="{color: cashValue < 0 ? 'var(--ws-red)' : '#ffffff'}">{{ formatCurrency(cashValue, currentMarket) }}</strong>
+                                <span>{{ currentMarket === 'US' ? 'SGOV Sweep' : 'CASH.TO Sweep' }}</span>
+                                <strong style="font-size: 0.94rem; color: #22d3ee;">{{ formatCurrency(sweepHoldingsValue, currentMarket) }}</strong>
+                            </div>
+                            <div class="ws-metric-box">
+                                <span>Raw Cash</span>
+                                <strong style="font-size: 0.94rem;" :style="{color: cashValue < 0 ? 'var(--ws-red)' : '#ffffff'}">{{ formatCurrency(cashValue, currentMarket) }}</strong>
                             </div>
                         </div>
                         <div class="ws-alloc-bar">
-                            <div class="ws-alloc-fill-invested" :style="{width: Math.min(100, Math.max(0, (investedValue / currentTotalValue * 100))) + '%'}"></div>
-                            <div class="ws-alloc-fill-cash" :style="{width: Math.min(100, Math.max(0, (cashValue > 0 ? (cashValue / currentTotalValue * 100) : 0))) + '%'}"></div>
+                            <div class="ws-alloc-fill-invested" :style="{width: Math.min(100, Math.max(0, (equityHoldingsValue / (currentTotalValue || 1) * 100))) + '%'}"></div>
+                            <div class="ws-alloc-fill-sweep" :style="{width: Math.min(100, Math.max(0, (sweepHoldingsValue / (currentTotalValue || 1) * 100))) + '%'}"></div>
+                            <div class="ws-alloc-fill-cash" :style="{width: Math.min(100, Math.max(0, (cashValue > 0 ? (cashValue / (currentTotalValue || 1) * 100) : 0))) + '%'}"></div>
                         </div>
                         <div class="ws-alloc-labels">
-                            <span>Holdings: {{ (investedValue / (currentTotalValue || 1) * 100).toFixed(1) }}%</span>
-                            <span :style="{color: cashValue < 0 ? 'var(--ws-red)' : 'inherit'}">{{ currentMarket === 'US' && cashValue < 0 ? 'Margin Borrowed: ' : 'Cash: ' }}{{ formatCurrency(cashValue, currentMarket) }}</span>
+                            <span>Equities: {{ (equityHoldingsValue / (currentTotalValue || 1) * 100).toFixed(1) }}%</span>
+                            <span>Dry Powder (Sweep+Cash): {{ ((sweepHoldingsValue + Math.max(0, cashValue)) / (currentTotalValue || 1) * 100).toFixed(1) }}%</span>
+                        </div>
+                    </div>
+
+                    <!-- Institutional Risk Attribution & Gemini-4 Budget Card -->
+                    <div v-if="activeAttribution" class="ws-card">
+                        <div class="ws-card-header">
+                            <span>Risk &amp; Alpha vs {{ activeAttribution.benchmark || (currentMarket === 'US' ? 'SPY' : 'XIU.TO') }}</span>
+                            <span class="ws-weight-tag">BETA {{ Number(activeAttribution.beta_vs_bench || 0).toFixed(2) }}</span>
+                        </div>
+                        <div class="ws-attr-grid">
+                            <div class="ws-attr-cell">
+                                <span>90D Sharpe</span>
+                                <strong :class="(activeAttribution.sharpe_90d || 0) >= 0 ? 'green' : 'red'">{{ Number(activeAttribution.sharpe_90d || 0).toFixed(2) }}</strong>
+                            </div>
+                            <div class="ws-attr-cell">
+                                <span>Sortino</span>
+                                <strong :class="(activeAttribution.sortino_90d || 0) >= 0 ? 'green' : 'red'">{{ Number(activeAttribution.sortino_90d || 0).toFixed(2) }}</strong>
+                            </div>
+                            <div class="ws-attr-cell">
+                                <span>Ann. Alpha</span>
+                                <strong :class="(activeAttribution.alpha_annualized_pct || 0) >= 0 ? 'green' : 'red'">{{ (activeAttribution.alpha_annualized_pct || 0) >= 0 ? '+' : '' }}{{ Number(activeAttribution.alpha_annualized_pct || 0).toFixed(1) }}%</strong>
+                            </div>
+                            <div class="ws-attr-cell">
+                                <span>Max DD</span>
+                                <strong class="red">{{ Number(activeAttribution.max_drawdown_pct || 0).toFixed(1) }}%</strong>
+                            </div>
+                        </div>
+                        <div v-if="data && data.api_budget" class="ws-api-bar-footer">
+                            <span>AI Stack: {{ aiStackLabel }}</span>
+                            <span>API ({{ data.api_budget.month }}): <strong>C${{ Number(data.api_budget.cost_cad || 0).toFixed(2) }} / C${{ Number(data.api_budget.limit_cad || 15).toFixed(2) }}</strong></span>
                         </div>
                     </div>
 
@@ -1097,7 +1300,8 @@
                                 <div class="ws-row-info">
                                     <h3>
                                         {{ h.symbol }}
-                                        <span class="ws-weight-tag">{{ h.weightPct ? h.weightPct.toFixed(1) + '%' : (h.value / currentTotalValue * 100).toFixed(1) + '%' }}</span>
+                                        <span v-if="h.isSweep" class="ws-sweep-tag">CASH SWEEP</span>
+                                        <span class="ws-weight-tag">{{ h.weightPct ? h.weightPct.toFixed(1) + '%' : (h.value / (currentTotalValue || 1) * 100).toFixed(1) + '%' }}</span>
                                     </h3>
                                     <p>{{ h.shares.toLocaleString() }} shares</p>
                                 </div>
@@ -1116,7 +1320,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 2: TODAY'S TRADES & ACTIVITY -->
+                <!-- TAB 2: TRADES & ACTIVITY (14D + TODAY) -->
                 <div v-show="activeTab === 'trades'">
                     <div class="ws-section-title-bar">
                         <h2>Activity <span class="ws-badge-count">{{ filteredTrades.length }}</span></h2>
@@ -1124,6 +1328,9 @@
 
                     <!-- Filter Chips -->
                     <div class="ws-filter-chip-strip">
+                        <button class="ws-chip" :class="{active: tradeWindowFilter === '14D'}" @click="tradeWindowFilter = '14D'">Past 14D</button>
+                        <button class="ws-chip" :class="{active: tradeWindowFilter === 'TODAY'}" @click="tradeWindowFilter = 'TODAY'">Today</button>
+                        <button class="ws-chip" :class="{active: !showSweepTrades}" @click="showSweepTrades = !showSweepTrades">{{ showSweepTrades ? 'Hide Sweeps' : 'Equities Only' }}</button>
                         <button class="ws-chip" :class="{active: tradeMarketFilter === 'ALL'}" @click="tradeMarketFilter = 'ALL'">All</button>
                         <button class="ws-chip" :class="{active: tradeMarketFilter === 'US'}" @click="tradeMarketFilter = 'US'">🇺🇸 US</button>
                         <button class="ws-chip" :class="{active: tradeMarketFilter === 'TSX'}" @click="tradeMarketFilter = 'TSX'">🇨🇦 TSX</button>
@@ -1133,14 +1340,22 @@
                     </div>
 
                     <div class="ws-trades-list">
-                        <div v-for="(trade, idx) in filteredTrades" :key="idx" class="ws-trade-card">
+                        <div v-for="(trade, idx) in filteredTrades" :key="trade.id || idx" class="ws-trade-card">
                             <div class="ws-trade-header">
                                 <div class="ws-trade-title-group">
                                     <span class="ws-action-badge" :class="trade.action">{{ trade.action }}</span>
                                     <span class="ws-trade-symbol">{{ trade.symbol }}</span>
                                     <span class="ws-weight-tag">{{ (trade.bucket && trade.bucket.startsWith('TSX')) || (trade.symbol && trade.symbol.endsWith('.TO')) ? 'TSX' : 'US' }}</span>
                                 </div>
-                                <span class="ws-trade-time">{{ formatTime(trade.timestamp) }}</span>
+                                <span class="ws-trade-time">{{ formatRelativeDate(trade.timestamp) }}</span>
+                            </div>
+
+                            <!-- Trigger Source & Realized P&L Strip -->
+                            <div v-if="trade.trigger_source || (trade.exit_attribution && trade.exit_attribution.realized_pnl_dollar !== undefined)" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                                <span v-if="trade.trigger_source" class="ws-context-tag">{{ formatTriggerSource(trade.trigger_source) }}</span>
+                                <span v-if="trade.exit_attribution && trade.exit_attribution.realized_pnl_dollar !== undefined" class="ws-pnl-pill" :class="trade.exit_attribution.realized_pnl_dollar >= 0 ? 'green' : 'red'">
+                                    Realized: {{ trade.exit_attribution.realized_pnl_dollar >= 0 ? '+' : '' }}{{ formatCurrency(trade.exit_attribution.realized_pnl_dollar, trade.bucket) }} ({{ trade.exit_attribution.realized_pnl_pct >= 0 ? '+' : '' }}{{ Number(trade.exit_attribution.realized_pnl_pct || 0).toFixed(2) }}%)
+                                </span>
                             </div>
 
                             <div class="ws-trade-stats-grid">
@@ -1180,7 +1395,7 @@
                         </div>
 
                         <div v-if="filteredTrades.length === 0" class="ws-empty-box">
-                            <p>No trades executed today matching filter.</p>
+                            <p>No trades matching filter ({{ tradeWindowFilter === 'TODAY' ? 'today' : 'past 14 days' }}).</p>
                         </div>
                     </div>
                 </div>
@@ -1261,9 +1476,12 @@
                     sortCriteria: 'value_desc',
                     tradeMarketFilter: 'ALL',
                     tradeActionFilter: 'ALL',
+                    tradeWindowFilter: '14D',
+                    showSweepTrades: false,
                     aiSearchQuery: '',
                     expandedTrades: {},
                     chartInstance: null,
+                    stockChartInstance: null,
                     timeAgo: 'Just now',
                     timerInterval: null,
                     
@@ -1291,6 +1509,51 @@
                 investedValue() {
                     if (!this.currentHoldings || this.currentHoldings.length === 0) return 0;
                     return this.currentHoldings.reduce((sum, h) => sum + (h.value || 0), 0);
+                },
+                equityHoldingsValue() {
+                    if (!this.currentHoldings || this.currentHoldings.length === 0) return 0;
+                    return this.currentHoldings.filter(h => !h.isSweep).reduce((sum, h) => sum + (h.value || 0), 0);
+                },
+                sweepHoldingsValue() {
+                    if (!this.currentHoldings || this.currentHoldings.length === 0) return 0;
+                    return this.currentHoldings.filter(h => h.isSweep).reduce((sum, h) => sum + (h.value || 0), 0);
+                },
+                ibkrDisconnected() {
+                    return !!(this.data && this.data.system_health && this.data.system_health.ibkr_connected === false);
+                },
+                activeRegime() {
+                    if (!this.data || !this.data.system_health) return null;
+                    return this.currentMarket === 'US'
+                        ? (this.data.system_health.us_regime || null)
+                        : (this.data.system_health.tsx_regime || null);
+                },
+                regimePillClass() {
+                    const r = (this.activeRegime && this.activeRegime.regime) || '';
+                    if (r.includes('BEAR')) return 'bear';
+                    if (r.includes('CAUTION') || r.includes('NEUTRAL')) return 'caution';
+                    return 'bull';
+                },
+                activeAttribution() {
+                    if (!this.data || !this.data.performance_attribution) return null;
+                    const m = this.currentMarket === 'US'
+                        ? this.data.performance_attribution.us_metrics
+                        : this.data.performance_attribution.tsx_metrics;
+                    return (m && Object.keys(m).length > 0) ? m : null;
+                },
+                aiStackLabel() {
+                    const mods = this.data && this.data.system_health && this.data.system_health.models;
+                    if (!mods) return 'Gemini 4 Stack';
+                    const short = (s) => (s || '').replace('gemini-4-', '').replace('gemini-', '');
+                    return `Gemini 4 (${short(mods.stage1_analyst)} → ${short(mods.stage2_auditor)} → ${short(mods.stage3_cio)})`;
+                },
+                selectedStockMeta() {
+                    if (!this.selectedStock || !this.data || !this.data.thesis_meta) return null;
+                    const bucketMap = this.data.thesis_meta[this.currentMarket] || {};
+                    return bucketMap[this.selectedStock.symbol] || null;
+                },
+                selectedStockHistory() {
+                    if (!this.selectedStock || !this.data || !this.data.stock_histories) return [];
+                    return this.data.stock_histories[this.selectedStock.symbol] || [];
                 },
                 cashValue() {
                     if (!this.data) return 0;
@@ -1432,7 +1695,8 @@
                             currentPrice: currentPrice,
                             pl: pl,
                             plPct: plPct,
-                            weightPct: weightPct
+                            weightPct: weightPct,
+                            isSweep: sym === 'SGOV' || sym === 'CASH.TO'
                         });
                     }
                     if (items.length === 0) {
@@ -1452,7 +1716,8 @@
                                     currentPrice: shares > 0 ? (estVal / shares) : 0,
                                     pl: estVal - (avgCost * shares),
                                     plPct: (avgCost * shares > 0) ? ((estVal - (avgCost * shares)) / (avgCost * shares)) * 100 : 0,
-                                    weightPct: null
+                                    weightPct: null,
+                                    isSweep: sym === 'SGOV' || sym === 'CASH.TO'
                                 });
                             }
                         }
@@ -1477,8 +1742,14 @@
                     return list;
                 },
                 filteredTrades() {
-                    if (!this.data || !this.data.trades) return [];
-                    let list = [...this.data.trades];
+                    if (!this.data) return [];
+                    let source = this.tradeWindowFilter === 'TODAY'
+                        ? (this.data.trades || [])
+                        : ((this.data.recent_trades && this.data.recent_trades.length > 0) ? this.data.recent_trades : (this.data.trades || []));
+                    let list = [...source];
+                    if (!this.showSweepTrades) {
+                        list = list.filter(t => t.action !== 'SWEEP_IN' && t.action !== 'SWEEP_OUT');
+                    }
                     if (this.tradeMarketFilter === 'US') {
                         list = list.filter(t => (t.bucket && t.bucket.startsWith('US')) || (!t.symbol.endsWith('.TO') && !(t.bucket && t.bucket.startsWith('TSX'))));
                     } else if (this.tradeMarketFilter === 'TSX') {
@@ -1520,6 +1791,16 @@
                         this.$nextTick(() => {
                             this.renderPortfolioChart();
                         });
+                    }
+                },
+                selectedStock(val) {
+                    if (val) {
+                        this.$nextTick(() => {
+                            this.renderStockDetailChart();
+                        });
+                    } else if (this.stockChartInstance) {
+                        this.stockChartInstance.destroy();
+                        this.stockChartInstance = null;
                     }
                 }
             },
@@ -1568,6 +1849,92 @@
                     } else {
                         this.timeAgo = `${Math.floor(diffSec / 3600)}h ago`;
                     }
+                },
+                formatTriggerSource(src) {
+                    const map = {
+                        'AI_REBALANCE_BUY': 'AI Investment Committee Buy',
+                        'AI_REBALANCE_SELL': 'AI Investment Committee Exit',
+                        'AI_REBALANCE_TRIM': 'AI Position Trim',
+                        'CHANDELIER_STOP_EXIT': 'Chandelier Stop Exit',
+                        'PROFIT_RATCHET_STOP': 'Profit-Ratchet Stop Exit',
+                        'CURVE_SCALE_OUT': 'Curve Scale-Out Trim',
+                        'DRIFT_CAP_TRIM': 'Weight-Drift Trim',
+                        'CASH_SWEEP': 'Treasury Cash Sweep',
+                    };
+                    return map[src] || String(src || '').replace(/_/g, ' ');
+                },
+                renderStockDetailChart() {
+                    const ctx = document.getElementById('stockDetailChart');
+                    if (this.stockChartInstance) {
+                        this.stockChartInstance.destroy();
+                        this.stockChartInstance = null;
+                    }
+                    const hist = this.selectedStockHistory;
+                    if (!ctx || !hist || hist.length < 2) return;
+
+                    const labels = hist.map(p => {
+                        const parts = (p.date || '').split('-');
+                        return parts.length === 3 ? `${parts[1]}/${parts[2]}` : p.date;
+                    });
+                    const prices = hist.map(p => Number(p.price));
+                    const isUp = prices[prices.length - 1] >= prices[0];
+                    const lineColor = isUp ? '#05d184' : '#f43f5e';
+                    const datasets = [{
+                        label: this.selectedStock.symbol,
+                        data: prices,
+                        borderColor: lineColor,
+                        borderWidth: 2.2,
+                        fill: true,
+                        backgroundColor: isUp ? 'rgba(5, 209, 132, 0.12)' : 'rgba(244, 63, 94, 0.12)',
+                        pointRadius: 0,
+                        tension: 0.2
+                    }];
+
+                    let minVal = Math.min(...prices);
+                    let maxVal = Math.max(...prices);
+                    if (this.selectedStockMeta && this.selectedStockMeta.chandelier_stop_price > 0) {
+                        const stopPx = Number(this.selectedStockMeta.chandelier_stop_price);
+                        datasets.push({
+                            label: 'Stop',
+                            data: labels.map(() => stopPx),
+                            borderColor: 'rgba(244, 63, 94, 0.85)',
+                            borderWidth: 1.5,
+                            borderDash: [5, 4],
+                            fill: false,
+                            pointRadius: 0
+                        });
+                        minVal = Math.min(minVal, stopPx);
+                        maxVal = Math.max(maxVal, stopPx);
+                    }
+
+                    this.stockChartInstance = new Chart(ctx, {
+                        type: 'line',
+                        data: { labels, datasets },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    mode: 'index',
+                                    intersect: false
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: { color: '#64748b', maxTicksLimit: 5, font: { size: 10 } },
+                                    grid: { display: false }
+                                },
+                                y: {
+                                    position: 'right',
+                                    min: minVal * 0.985,
+                                    max: maxVal * 1.015,
+                                    ticks: { color: '#64748b', maxTicksLimit: 4, font: { size: 10 } },
+                                    grid: { color: 'rgba(255,255,255,0.04)' }
+                                }
+                            }
+                        }
+                    });
                 },
                 selectStock(stock) {
                     this.selectedStock = stock;
