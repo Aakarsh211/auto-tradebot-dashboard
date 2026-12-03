@@ -1544,6 +1544,9 @@
                     const mods = this.data && this.data.system_health && this.data.system_health.models;
                     if (!mods) return 'Gemini 4 Stack';
                     const short = (s) => (s || '').replace('gemini-4-', '').replace('gemini-', '');
+                    if (this.currentMarket === 'TSX' && mods.tsx_auditor && mods.tsx_cio) {
+                        return `Gemini 4 (${short(mods.tsx_auditor)} → ${short(mods.tsx_cio)})`;
+                    }
                     return `Gemini 4 (${short(mods.stage1_analyst)} → ${short(mods.stage2_auditor)} → ${short(mods.stage3_cio)})`;
                 },
                 selectedStockMeta() {
